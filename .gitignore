@@ -1,0 +1,29 @@
+# Dependencies
+/node_modules
+
+# Log files
+*.log
+
+# Data files
+/Scraper/errors
+/Scraper/html_files
+
+# Local Algolia credential override (public search key, but machine-specific)
+/Scraper/algolia-credentials.json
+
+# Generated artifacts. Rebuilt locally by the pipeline; the SQLite database
+# comes from `prisma migrate`.
+/all-phones-from-db.json
+/iphone-price-insights.json
+/prisma/prisma/*.db
+
+# index.html IS tracked - it is the published page.
+
+# Diagnostics scratch space (archived page snapshots, probes)
+/Scraper/diag
+
+*.png
+.DS_Store
+
+# Prisma engines copied out of an unwritable global cache (see scripts/setup-engines.js)
+/.engines

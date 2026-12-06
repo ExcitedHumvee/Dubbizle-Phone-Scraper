@@ -1,0 +1,125 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// One Dubizzle listing from
+/// https://dubai.dubizzle.com/classified/mobile-phones-pdas/
+///
+/// The whole category is stored - phones, tablets (pdas) and accessories - not
+/// just iPhones, because the price analysis is only meaningful against the
+/// listings it is drawn from: a dashboard that can say "an iPhone 17 Pro Max
+/// 256GB is AED 4,100" must also be able to show what else was on offer in the
+/// same category, and the category is small enough (~25k listings) to keep whole.
+///
+/// `categoryPath` / `deviceGroup` let every view filter to the slice it needs
+/// (mobile-phones / pdas / accessories) without a second table, and
+/// `isIphone` + `modelFamily` + `modelTier` are derived at scrape time so the
+/// price analysis never has to re-parse titles in SQL.
+model Phone {
+  listingId         String  @id
+  /// Stable Dubizzle URL; the listing page is unreachable to bots but the link
+  /// is still what a human needs to open.
+  detailPageUrl     String?
+
+  // --- identity -----------------------------------------------------------
+  title             String?
+  brand             String?
+  /// Full model as Dubizzle stores it, e.g. "iPhone 17 Pro Max".
+  model             String?
+  /// Normalised family, e.g. "iPhone 17 Pro Max" -> "iPhone 17" (see phone-intel.js).
+  modelFamily       String?
+  /// Pro Max / Pro / Plus / Air / mini / base, normalised.
+  modelTier         String?
+  /// 17, 16, ... parsed from the model (null for non-iPhones).
+  modelNumber       Int?
+  isIphone          Boolean?
+  /// freeform "Other" models tumbled into their own bucket rather than dropped.
+  isOtherModel      Boolean?
+
+  // --- commercial ---------------------------------------------------------
+  price             Int?
+  isNegotiable      Boolean?
+  priceType         Int?
+  isPremium         Boolean?
+  isPromoted        Boolean?
+
+  // --- condition (the analysis axis) --------------------------------------
+  /// Site's own bucket: "New" | "Pre Owned" | "Refurbished" | "Scrap".
+  condition         String?
+  /// "Brand New" | "1 Year" | "2 Years" | "More Than 3 Years".
+  age               String?
+  /// "Above 85%" | "Below 85%" - Dubizzle's coarse battery health bucket.
+  batteryHealth     String?
+  /// Numeric battery health percentage. Dubizzle only stores a bucket, so this
+  /// is filled from the listing title when the seller states a number.
+  batteryHealthPct  Int?
+  /// Cycle count stated in the title ("0 Cycle Count", "843 Cycles").
+  /// This is the seller's claim, not a verified reading - see README.
+  cycleCount        Int?
+  /// Where cycleCount came from: "title" (parsed) or null.
+  cycleCountSource  String?
+  /// Why this listing must not enter a price sample: counterfeit | box_only |
+  /// parts_only, or null when it looks like a genuine offer. Detected at scrape
+  /// time (phone-intel.detectExclusion) so every consumer agrees; kept as data
+  /// rather than filtered out so the dashboard can show what was excluded and why.
+  exclusionReason   String?
+  /// Seller-stated battery percentage parsed out of the title.
+  titleBatteryPct   Int?
+  warranty          String?
+  damages           String?
+  carrierLock       String?
+  /// "UAE" | "USA" | ... regional version.
+  version           String?
+
+  // --- hardware -----------------------------------------------------------
+  storageCapacity   String?
+  /// Storage in GB as a number (1 TB -> 1024) so cohorts can be ordered.
+  storageGb         Int?
+  ram               String?
+  color             String?
+  screenSize        String?
+  formFactor        String?
+  cameraResolution  String?
+  batteryCapacity   String?
+  accompaniments    String?
+
+  // --- seller & place -----------------------------------------------------
+  /// "Owner" | "Business" - normalised from seller_account_type.
+  sellerType        String?
+  isVerifiedUser    Boolean?
+  isVerifiedBusiness Boolean?
+  location          String?
+  neighbourhood     String?
+  /// Dubai / Abu Dhabi / Sharjah / ...
+  emirate           String?
+  /// "classified/mobile-phones-pdas/mobile-phones/apple-iphone"
+  categoryPath      String?
+  /// mobile-phones | pdas | accessories | other (derived from categoryPath)
+  deviceGroup       String?
+
+  thumbnailUrl      String?
+  photosCount       Int?
+  /// When the Dubizzle ACCOUNT was created (not the listing).
+  createdAt         DateTime?
+  /// When the listing was posted.
+  added             DateTime?
+  last_updated      DateTime
+  history           PhoneHistory[]
+
+  // No @@index declarations, for the same reason as the car project: every
+  // query is either a primary-key lookup or a full scan for the export, and
+  // SQLite indexes would only cost disk space on a ~25k-row table.
+}
+
+model PhoneHistory {
+  history_id  Int      @id @default(autoincrement())
+  phone       Phone?   @relation(fields: [listingId], references: [listingId])
+  listingId   String?
+  price       Int?
+  changed_at  DateTime
+}

@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone Price Tracker - UAE</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📱</text></svg>">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+        :root {
+            --ink: #101418;
+            --muted: #6b7684;
+            --line: #e3e7ec;
+            --bg: #f6f8fa;
+            --new: #2f6fed;
+            --used: #e8833a;
+            --open: #8b5cf6;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 14px;
+        }
+
+        .wrap {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 24px 20px 80px;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0 0 4px;
+        }
+
+        .sub {
+            color: var(--muted);
+            margin-bottom: 22px;
+        }
+
+        .card {
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(16, 20, 24, .04);
+        }
+
+        .stat {
+            padding: 16px 18px;
+            height: 100%;
+        }
+
+        .stat .k {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .stat .v {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-top: 4px;
+        }
+
+        .stat .n {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin: 0 0 2px;
+        }
+
+        .section-note {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 0 0 12px;
+        }
+
+        .panel {
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        table.data th {
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--muted);
+            font-weight: 600;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+        }
+
+        table.data td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f0f2f5;
+            white-space: nowrap;
+        }
+
+        table.data tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.data tr:hover td {
+            background: #fafbfc;
+        }
+
+        .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 18px;
+        }
+
+        .pill-new {
+            background: #e8f0fe;
+            color: var(--new);
+        }
+
+        .pill-used {
+            background: #fdf0e4;
+            color: #a5571a;
+        }
+
+        .pill-open {
+            background: #f0ebfd;
+            color: #5b34c4;
+        }
+
+        .pill-low {
+            background: #fff4e5;
+            color: #8a5a00;
+        }
+
+        .legend {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        svg text {
+            font-family: inherit;
+        }
+
+        .axis-label {
+            font-size: 11px;
+            fill: var(--muted);
+        }
+
+        .grid line {
+            stroke: #eef1f4;
+        }
+
+        .tooltip {
+            position: absolute;
+            padding: 8px 10px;
+            background: rgba(16, 20, 24, .94);
+            color: #fff;
+            border-radius: 6px;
+            pointer-events: none;
+            font-size: 12px;
+            line-height: 1.45;
+            z-index: 20;
+            max-width: 280px;
+            opacity: 0;
+            transition: opacity .12s;
+        }
+
+        .callout {
+            border-left: 3px solid var(--new);
+            background: #f5f8ff;
+            padding: 12px 14px;
+            border-radius: 0 6px 6px 0;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .callout.warn {
+            border-left-color: #d9a227;
+            background: #fffaef;
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        select,
+        input[type=text] {
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            padding: 6px 10px;
+            font-size: 13px;
+            background: #fff;
+            color: var(--ink);
+        }
+
+        .btn-view {
+            border: 1px solid var(--line);
+            background: #fff;
+            border-radius: 7px;
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .btn-view.active {
+            background: var(--ink);
+            color: #fff;
+            border-color: var(--ink);
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .small {
+            font-size: 12px;
+        }
+
+        .scroll-x {
+            overflow-x: auto;
+        }
+
+        .scopebar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(246, 248, 250, .97);
+            backdrop-filter: saturate(180%) blur(8px);
+            border-bottom: 1px solid var(--line);
+            padding: 10px 0;
+            margin-bottom: 18px;
+            /* The bar is ~140px tall; without this, a scrolled-to section title
+               slides underneath it and is cut in half. */
+            box-shadow: 0 6px 12px -8px rgba(16, 20, 24, .18);
+        }
+
+        html {
+            scroll-padding-top: 160px;
+        }
+
+        /* Scrolled state: collapse to a single compact row so the bar keeps its
+           purpose (switching model without scrolling up) without eating the
+           viewport. Toggled from JS on scroll. */
+        body.scrolled .scopebar {
+            padding: 6px 0;
+            margin-bottom: 12px;
+        }
+
+        body.scrolled .scopebar .gen-row,
+        body.scrolled .scopebar .scope-label {
+            display: none;
+        }
+
+        body.scrolled .scope-btn {
+            padding: 4px 9px;
+            font-size: 12px;
+        }
+
+        body.scrolled .scope-btn .sub {
+            display: none;
+        }
+
+        html.scrolled {
+            scroll-padding-top: 64px;
+        }
+
+        .section-title {
+            scroll-margin-top: 160px;
+        }
+
+        .scope-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--muted);
+            font-weight: 600;
+            margin-right: 6px;
+        }
+
+        .scope-btn {
+            border: 1px solid var(--line);
+            background: #fff;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+            cursor: pointer;
+            line-height: 1.2;
+        }
+
+        .scope-btn:hover { border-color: #c8d0d9; }
+
+        .scope-btn .sub {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-top: 1px;
+        }
+
+        .scope-btn.active {
+            background: var(--ink);
+            color: #fff;
+            border-color: var(--ink);
+        }
+
+        .scope-btn.active .sub { color: #b9c2cc; }
+
+        .scope-btn.iphone {
+            border-left: 3px solid var(--new);
+        }
+
+        .scope-btn.generation {
+            border-left: 3px solid #c8d0d9;
+        }
+
+        .scope-btn.generation.active {
+            border-left-color: #fff;
+        }
+
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .spinner {
+            width: 26px;
+            height: 26px;
+            border: 3px solid #dfe4ea;
+            border-top-color: var(--new);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="loader">
+        <div class="spinner"></div>
+        <div id="loader-text">Loading listings...</div>
+    </div>
+
+    <div class="wrap">
+        <h1>iPhone price tracker — UAE</h1>
+        <div class="sub" id="subtitle">
+            Scraped from <a href="https://dubai.dubizzle.com/classified/mobile-phones-pdas/"
+                target="_blank" rel="noopener">dubizzle.com/classified/mobile-phones-pdas</a>.
+            Prices are asking prices, not sale prices.
+        </div>
+
+        <!-- ================= SCOPE BAR ================= -->
+        <div class="scopebar">
+            <div class="variant-row">
+                <span class="scope-label">iPhone 17 variants &mdash; pick one</span>
+                <div id="scope-iphones" class="d-flex flex-wrap mt-1" style="gap:8px"></div>
+            </div>
+            <div class="gen-row">
+                <span class="scope-label">Other generations</span>
+                <div id="scope-generations" class="d-flex flex-wrap mt-1" style="gap:8px"></div>
+            </div>
+        </div>
+
+        <!-- ================= HEADLINE ================= -->
+        <div class="row g-3 mb-2" id="headline-cards"></div>
+
+        <div class="callout mb-4" id="headline-callout"></div>
+
+        <!-- ================= PRICE BY STORAGE ================= -->
+        <div class="card panel" id="cohort-chart-section">
+            <div class="section-title" id="model-chart-title">Price by storage</div>
+            <div class="section-note">
+                Median asking price for this exact model. "Brand new" requires both Dubizzle's condition
+                "New" <em>and</em> age "Brand New" — a phone that was opened or activated is new/open box, not new.
+            </div>
+            <div class="legend">
+                <span><span class="dot" style="background:var(--new)"></span>Brand new</span>
+                <span><span class="dot" style="background:var(--used)"></span>Used (pre-owned)</span>
+            </div>
+            <div id="model-chart"></div>
+        </div>
+
+        <!-- ================= VARIANT TABLE (family view) ================= -->
+        <div class="card panel" id="family-table-section" style="display:none">
+            <div class="section-title">Variants of this generation</div>
+            <div class="section-note">Each variant priced separately — pick one above for its full breakdown.</div>
+            <div class="scroll-x"><table class="data" id="model-table"></table></div>
+        </div>
+
+        <!-- ================= BY STORAGE TABLE ================= -->
+        <div class="card panel" id="cohort-section">
+            <div class="section-title" id="cohort-title">Price by storage capacity and condition</div>
+            <div class="section-note">
+                IQR is the middle 50% of listings — the realistic range you will be choosing from.
+            </div>
+            <div class="scroll-x"><table class="data" id="cohort-table"></table></div>
+        </div>
+
+        <!-- ================= CYCLE COUNT ================= -->
+        <div class="row g-3" id="cycle-section">
+            <div class="col-lg-7">
+                <div class="card panel h-100">
+                    <div class="section-title">Cycle count vs price</div>
+                    <div class="section-note" id="cycle-note"></div>
+                    <div id="cycle-scatter"></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card panel h-100">
+                    <div class="section-title" id="cycle-bands-title">Median price by cycle count</div>
+                    <div class="section-note">Seller-stated cycles for this variant.</div>
+                    <div id="cycle-bands"></div>
+                    <div class="callout warn small mt-3" id="cycle-caveat"></div>
+                    <div class="mt-3" id="pooled-cycle"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= BATTERY HEALTH ================= -->
+        <div class="card panel mt-3" id="battery-section">
+            <div class="section-title" id="battery-title">Battery health</div>
+            <div class="section-note">
+                The structured alternative to cycle count: Dubizzle records this on most listings, so it
+                covers far more phones. Used phones only.
+            </div>
+            <div id="battery-chart"></div>
+        </div>
+
+        <!-- ================= TIER PEERS ================= -->
+        <div class="card panel" id="tier-section">
+            <div class="section-title" id="tier-title">In context</div>
+            <div class="section-note" id="tier-note"></div>
+            <div class="scroll-x"><table class="data" id="tier-table"></table></div>
+        </div>
+
+        <!-- ================= EXPLORER ================= -->
+        <div class="card panel">
+            <div class="section-title">Browse listings</div>
+            <div class="section-note">
+                Every scraped listing. Counterfeits, empty boxes and parts phones are marked and excluded
+                from the price statistics.
+            </div>
+            <div class="filters mb-3">
+                <input type="text" id="search" placeholder="Search title or model..." style="min-width:240px">
+                <select id="f-brand"><option value="">All brands</option></select>
+                <select id="f-model"><option value="">All models</option></select>
+                <select id="f-storage"><option value="">All storage</option></select>
+                <select id="f-condition"><option value="">All conditions</option></select>
+                <select id="f-emirate"><option value="">All emirates</option></select>
+                <select id="f-flags">
+                    <option value="clean">Usable listings only</option>
+                    <option value="all">Include excluded</option>
+                    <option value="excluded">Excluded only</option>
+                </select>
+                <span class="muted small" id="result-count"></span>
+            </div>
+            <div class="scroll-x"><table class="data" id="listings-table"></table></div>
+        </div>
+
+        <!-- ================= METHOD ================= -->
+        <div class="card panel">
+            <div class="section-title">How these numbers are made</div>
+            <div class="small" id="method"></div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // --- INITIAL PAGE LOAD ---
+        const tooltip = d3.select('#tooltip');
+
+        function showTip(event, html) {
+            tooltip.html(html).style('opacity', 1);
+            const [x, y] = d3.pointer(event, document.body);
+            tooltip.style('left', (x + 14) + 'px').style('top', (y - 10) + 'px');
+        }
+
+        function hideTip() {
+            tooltip.style('opacity', 0);
+        }
+
+        const aed = (v) => (v === null || v === undefined || Number.isNaN(v))
+            ? '—'
+            : 'AED ' + Math.round(v).toLocaleString('en-US');
+
+        const compact = (v) => v === null || v === undefined ? '—' : Math.round(v).toLocaleString('en-US');
+
+        function pill(condition) {
+            const map = {
+                brand_new: ['pill-new', 'Brand new'],
+                new_other: ['pill-open', 'New / open box'],
+                used: ['pill-used', 'Used'],
+                refurbished: ['pill-open', 'Refurbished'],
+                scrap: ['pill-low', 'Scrap'],
+            };
+            const [cls, text] = map[condition] || ['pill-low', condition || '—'];
+            return `<span class="pill ${cls}">${text}</span>`;
+        }
+
+        function lowBadge(n) {
+            return n < 10 ? ` <span class="pill pill-low" title="Fewer than 10 listings — indicative only">low n</span>` : '';
+        }
+
+        // ---------------- scope bar ----------------
+        let INSIGHT = null;
+        let CURRENT_SCOPE = null;
+
+        /** Variant scopes, cheapest after most expensive. */
+        function variantScopes() {
+            return Object.values(INSIGHT.scopes)
+                .filter((s) => s.scopeType === 'variant')
+                .sort((a, b) => (b.headline.brandNew ? b.headline.brandNew.median : 0)
+                    - (a.headline.brandNew ? a.headline.brandNew.median : 0));
+        }
+
+        /** Family scopes for the OTHER generations (the 17 series has its own buttons). */
+        function generationScopes() {
+            return Object.values(INSIGHT.scopes)
+                .filter((s) => s.scopeType === 'family' && s.label !== INSIGHT.target)
+                .sort((a, b) => {
+                    const na = parseInt((a.label.match(/\d+/) || [0])[0], 10) || 0;
+                    const nb = parseInt((b.label.match(/\d+/) || [0])[0], 10) || 0;
+                    return nb - na;
+                });
+        }
+
+        function scopeButton(scope) {
+            const cls = scope.scopeType === 'variant' ? 'iphone' : 'generation';
+            // Generations have no single price (that is the whole point), so their
+            // button shows the span across variants instead of a misleading average.
+            let price;
+            if (scope.scopeType === 'variant' && scope.headline.brandNew) {
+                price = aed(scope.headline.brandNew.median);
+            } else {
+                const medians = (scope.models || [])
+                    .map((m) => m.brandNew && m.brandNew.n >= INSIGHT.minCohort ? m.brandNew.median : null)
+                    .filter((x) => x !== null);
+                if (!medians.length) {
+                    price = `${compact(scope.listings)} listings`;
+                } else {
+                    const lo = Math.min(...medians);
+                    const hi = Math.max(...medians);
+                    // One publishable variant means there is no span to show.
+                    price = lo === hi ? aed(lo) : `${aed(lo)}–${aed(hi)}`;
+                }
+            }
+            const active = scope.id === CURRENT_SCOPE ? ' active' : '';
+            return `<button class="scope-btn ${cls}${active}" data-scope="${scope.id}">
+                ${scope.label}<span class="sub">${price}</span></button>`;
+        }
+
+        function renderScopeBar() {
+            document.getElementById('scope-iphones').innerHTML =
+                variantScopes().map(scopeButton).join('');
+            document.getElementById('scope-generations').innerHTML =
+                generationScopes().map(scopeButton).join('');
+
+            for (const btn of document.querySelectorAll('.scope-btn')) {
+                btn.addEventListener('click', () => selectScope(btn.dataset.scope));
+            }
+        }
+
+        function selectScope(id) {
+            if (!INSIGHT.scopes[id]) return;
+            CURRENT_SCOPE = id;
+            for (const btn of document.querySelectorAll('.scope-btn')) {
+                btn.classList.toggle('active', btn.dataset.scope === id);
+            }
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Draw every panel for the active scope.
+         *
+         * Variant scopes show the full per-variant analysis. Family scopes show
+         * the variant comparison plus a licence-plate-free subset: there is no
+         * honest single price for "iPhone 16", so the family view shows the
+         * variant table and its cohort detail without inventing a headline.
+         */
+        function renderAll() {
+            const scope = INSIGHT.scopes[CURRENT_SCOPE];
+            if (!scope) return;
+
+            document.getElementById('subtitle').innerHTML =
+                `Scraped from <a href="https://dubai.dubizzle.com/classified/mobile-phones-pdas/" target="_blank" rel="noopener">dubizzle.com/classified/mobile-phones-pdas</a>. `
+                + `${compact(INSIGHT.category.total)} live listings · updated ${new Date(INSIGHT.generatedAt).toLocaleString()}. `
+                + `Prices are asking prices, not sale prices.`;
+
+            if (scope.scopeType === 'variant') renderVariant(scope);
+            else renderFamily(scope);
+        }
+
+        // ---------------- variant rendering ----------------
+        function renderVariant(v) {
+            const h = v.headline;
+            const cards = [];
+
+            if (h.brandNew) {
+                cards.push({
+                    k: `${v.label} · brand new`,
+                    v: aed(h.brandNew.median),
+                    n: `${h.brandNew.n} listings · IQR ${aed(h.brandNew.p25)}–${aed(h.brandNew.p75)}`,
+                });
+            }
+            if (h.used) {
+                cards.push({
+                    k: `${v.label} · used`,
+                    v: aed(h.used.median),
+                    n: `${h.used.n} listings · IQR ${aed(h.used.p25)}–${aed(h.used.p75)}`,
+                });
+            }
+            if (h.discountPct !== null) {
+                cards.push({
+                    k: 'New → used saving',
+                    v: `${h.discountPct}%`,
+                    n: `${aed(h.brandNew.median)} → ${aed(h.used.median)} (${aed(h.discount)})`,
+                });
+            }
+            cards.push({
+                k: 'Listings analysed',
+                v: compact(v.listings),
+                n: `${v.label} · ${compact(INSIGHT.category.total)} in the whole category`,
+            });
+
+            document.getElementById('headline-cards').innerHTML = cards.map((c) => `
+                <div class="col-6 col-lg-3">
+                    <div class="card stat">
+                        <div class="k">${c.k}</div>
+                        <div class="v">${c.v}</div>
+                        <div class="n">${c.n}</div>
+                    </div>
+                </div>`).join('');
+
+            const q = v.quality;
+            const excl = Object.entries(q.excludedBreakdown || {})
+                .map(([k, n]) => `${n} ${k.replace('_', ' ')}`).join(', ') || 'none';
+            document.getElementById('headline-callout').innerHTML =
+                `<strong>What an ${v.label} costs in the UAE.</strong> `
+                + (h.brandNew && h.used
+                    ? `Brand new lists at a median of ${aed(h.brandNew.median)}; used at ${aed(h.used.median)} — ${h.discountPct}% less. `
+                    : 'Not enough listings in both conditions to compare new and used. ')
+                + `Median asking prices from ${compact(v.listings)} live dubizzle listings. `
+                + `${q.excluded} excluded from pricing (${excl}).`;
+
+            showSection('cohort-chart-section', true);
+            showSection('family-table-section', false);
+            renderVariantChart(v);
+            renderCohortTable(v.cohorts, v.label);
+            renderCycleScatter(v);
+            renderCycleBands(v);
+            renderBattery(v);
+            renderTierPeers(v);
+            renderMethod(v);
+
+            // Sections that only make sense for one variant.
+            showSection('cycle-section', true);
+            showSection('battery-section', true);
+            showSection('tier-section', true);
+            showSection('cohort-section', true);
+        }
+
+        /** This variant against the same tier in every other generation. */
+        function renderTierPeers(v) {
+            const peers = v.tierPeers || [];
+            const others = peers.filter((p) => p.model !== v.label);
+
+            // A tier that exists in only one generation (the 17 Air) has nothing to
+            // be compared against. Saying so is more useful than a one-row table
+            // dressed up as a comparison.
+            if (others.length === 0) {
+                document.getElementById('tier-title').textContent = `${v.label} has no direct equivalent`;
+                document.getElementById('tier-note').textContent =
+                    `"${v.tier}" exists only in the ${v.family} generation, so there is no older or newer `
+                    + `model of the same tier to compare it against. Compare it with the base model or the `
+                    + `Pro from the bar above instead.`;
+                document.getElementById('tier-table').innerHTML = '';
+                return;
+            }
+
+            document.getElementById('tier-title').textContent =
+                `${v.label} against other ${v.tier === 'Base' ? 'base models' : v.tier + 's'}`;
+            document.getElementById('tier-note').textContent =
+                v.tier === 'Base'
+                    ? 'Same tier across generations — base model against base model.'
+                    : `Same tier across generations — a ${v.tier} only compared with other ${v.tier}s.`;
+
+            const cells = peers.map((p) => [
+                p.model,
+                p.brandNew ? aed(p.brandNew.median) : '—',
+                p.brandNew ? String(p.brandNew.n) : '0',
+                p.used ? aed(p.used.median) : '—',
+                p.used ? String(p.used.n) : '0',
+                String(p.n),
+            ]);
+
+            document.getElementById('tier-table').innerHTML = `
+                <thead><tr><th>Model</th><th class="num">Brand new</th><th class="num">n</th>
+                <th class="num">Used</th><th class="num">n</th><th class="num">Listings</th></tr></thead>
+                <tbody>${cells.map((row) => `<tr${row[0] === v.label ? ' style="background:#f5f8ff;font-weight:600"' : ''}>
+                    <td>${row[0]}</td>
+                    <td class="num">${row[1]}</td><td class="num muted">${row[2]}</td>
+                    <td class="num">${row[3]}</td><td class="num muted">${row[4]}</td>
+                    <td class="num">${row[5]}</td></tr>`).join('')}</tbody>`;
+        }
+
+        function renderVariantChart(v) {
+            document.getElementById('model-chart-title').textContent = `${v.label}: price by storage`;
+            document.getElementById('model-chart').innerHTML = '';
+            const storageRows = (v.cohorts || []).filter((c) =>
+                (c.condition === 'brand_new' || c.condition === 'used') && c.storageGb);
+            if (!storageRows.length) return;
+
+            // group by storage
+            // Order by real capacity, not by label: "1 TB" must sit next to "2 TB",
+            // and "Unknown" is not a capacity so it is charted separately (or not
+            // at all - it is a handful of listings with no storage recorded).
+            const storageKeys = [...new Set(storageRows.filter((c) => c.storageGb).map((c) => c.storageGb))]
+                .sort((a, b) => a - b)
+                .map((gb) => storageRows.find((c) => c.storageGb === gb).storageLabel);
+
+            const margin = { top: 10, right: 20, bottom: 46, left: 58 };
+            const width = 1180, height = 300;
+            const innerW = width - margin.left - margin.right;
+            const innerH = height - margin.top - margin.bottom;
+
+            const svg = d3.select('#model-chart').append('svg')
+                .attr('viewBox', `0 0 ${width} ${height}`)
+                .attr('width', '100%').attr('height', height);
+            const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const x = d3.scaleBand().domain(storageKeys).range([0, innerW]).padding(0.3);
+            const maxY = d3.max(storageRows, (c) => c.p75 || c.median) * 1.15;
+            const y = d3.scaleLinear().domain([0, maxY]).nice().range([innerH, 0]);
+
+            g.append('g').attr('class', 'grid')
+                .call(d3.axisLeft(y).ticks(5).tickSize(-innerW).tickFormat(''))
+                .call((s2) => s2.select('.domain').remove());
+
+            g.append('g').attr('transform', `translate(0,${innerH})`)
+                .call(d3.axisBottom(x).tickSize(0))
+                .call((s2) => s2.select('.domain').attr('stroke', '#e3e7ec'))
+                .selectAll('text').attr('class', 'axis-label').attr('dy', '1.2em');
+
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(5).tickFormat((d) => d >= 1000 ? (d / 1000) + 'k' : d))
+                .call((s2) => s2.select('.domain').remove())
+                .selectAll('text').attr('class', 'axis-label');
+
+            const barW = Math.min(42, x.bandwidth() / 2 - 6);
+            const series = [
+                { cond: 'brand_new', label: 'Brand new', color: 'var(--new)', offset: -barW / 2 - 3 },
+                { cond: 'used', label: 'Used', color: 'var(--used)', offset: barW / 2 + 3 },
+            ];
+
+            for (const st of series) {
+                const rowsFor = storageRows.filter((c) => c.condition === st.cond);
+                const grp = g.selectAll(`.b-${st.cond}`).data(rowsFor).enter().append('g')
+                    .attr('transform', (c) => `translate(${x(c.storageLabel)},0)`);
+
+                grp.append('rect')
+                    .attr('x', st.offset).attr('width', barW)
+                    .attr('y', (c) => y(c.median))
+                    .attr('height', (c) => innerH - y(c.median))
+                    .attr('rx', 3).attr('fill', st.color).attr('opacity', 0.9)
+                    .on('mousemove', (event, c) => showTip(event,
+                        `<strong>${v.label} ${c.storageLabel}</strong><br>${st.label}: ${aed(c.median)}<br>` +
+                        `IQR ${aed(c.p25)}–${aed(c.p75)}<br>n = ${c.usedSample}`))
+                    .on('mouseleave', hideTip);
+
+                grp.append('text')
+                    .attr('x', st.offset + barW / 2)
+                    .attr('y', (c) => y(c.median) - 5)
+                    .attr('text-anchor', 'middle').attr('class', 'axis-label')
+                    .attr('font-weight', 600).attr('fill', st.color === 'var(--new)' ? '#2f6fed' : '#a5571a')
+                    .text((c) => compact(c.median));
+            }
+        }
+
+        // ---------------- family rendering ----------------
+        function renderFamily(f) {
+            document.getElementById('headline-cards').innerHTML = `
+                <div class="col-12">
+                    <div class="card stat">
+                        <div class="k">${f.label} · all variants</div>
+                        <div class="v">${compact(f.listings)} listings</div>
+                        <div class="n">Pick a specific variant above for its price — a family has no single honest price.</div>
+                    </div>
+                </div>`;
+
+            document.getElementById('headline-callout').innerHTML =
+                `<strong>${f.label} is not one product.</strong> Its variants differ by thousands of dirhams, `
+                + `so this view shows each one separately instead of averaging them together. `
+                + `Select a variant in the bar above for the full breakdown.`;
+
+            // Variant comparison table replaces the storage chart here.
+            showSection('cohort-chart-section', false);
+            showSection('family-table-section', true);
+            document.getElementById('model-chart-title').textContent = `${f.label}: every variant`;
+            document.getElementById('model-chart').innerHTML = '';
+            const cells = (f.models || []).map((m) => [
+                m.model,
+                m.brandNew ? aed(m.brandNew.median) : '—',
+                m.brandNew ? String(m.brandNew.n) : '0',
+                m.used ? aed(m.used.median) : '—',
+                m.used ? String(m.used.n) : '0',
+                m.discountPct === null ? '—' : `${m.discountPct}%`,
+            ]);
+            document.getElementById('model-table').innerHTML = `
+                <thead><tr><th>Variant</th><th class="num">Brand new</th><th class="num">n</th>
+                <th class="num">Used</th><th class="num">n</th><th class="num">Saving</th></tr></thead>
+                <tbody>${cells.map((r) => `<tr><td><strong>${r[0]}</strong></td>
+                    <td class="num">${r[1]}</td><td class="num muted">${r[2]}</td>
+                    <td class="num">${r[3]}</td><td class="num muted">${r[4]}</td>
+                    <td class="num">${r[5]}</td></tr>`).join('')}</tbody>`;
+
+            // A family has no cycle/battery/tier figures of its own - those are
+            // per-variant properties. Hide rather than show empty panels.
+            showSection('cohort-section', false);
+            showSection('cycle-section', false);
+            showSection('battery-section', false);
+            showSection('tier-section', false);
+            renderMethod(f);
+        }
+
+        function showSection(id, visible) {
+            const el = document.getElementById(id);
+            if (el) el.style.display = visible ? '' : 'none';
+        }
+
+        // ---------------- cohorts ----------------
+        function renderCohortTable(cohorts, labelText) {
+            document.getElementById('cohort-title').textContent = `${labelText}: price by storage and condition`;
+            if (!cohorts || !cohorts.length) {
+                document.getElementById('cohort-table').innerHTML =
+                    '<tbody><tr><td class="muted">Not enough listings to publish storage cohorts.</td></tr></tbody>';
+                return;
+            }
+            const rows = cohorts.map((c) => `
+                <tr>
+                    <td>${c.storageLabel}</td>
+                    <td>${pill(c.condition)}</td>
+                    <td class="num">${aed(c.median)}</td>
+                    <td class="num">${aed(c.p25)} – ${aed(c.p75)}</td>
+                    <td class="num">${aed(c.trimmedMean)}</td>
+                    <td class="num">${c.usedSample}${lowBadge(c.usedSample)}</td>
+                    <td class="num muted">${c.excludedAsOutlier}</td>
+                </tr>`).join('');
+
+            document.getElementById('cohort-table').innerHTML = `
+                <thead><tr>
+                    <th>Storage</th><th>Condition</th>
+                    <th class="num">Median</th><th class="num">IQR (p25–p75)</th>
+                    <th class="num">Trimmed mean</th><th class="num">Listings used</th>
+                    <th class="num">Outliers cut</th>
+                </tr></thead><tbody>${rows}</tbody>`;
+        }
+
+        // ---------------- cycle ----------------
+        function renderCycleScatter(v) {
+            const d3svg = document.getElementById('cycle-scatter');
+            d3svg.innerHTML = '';
+            const pts = v.cycleScatter || [];
+            const note = document.getElementById('cycle-note');
+            const caveat = document.getElementById('cycle-caveat');
+
+            note.innerHTML = `Each dot is one ${v.label} listing that states a cycle count in its title. `
+                + `Only ${v.quality.cycleCountKnown} of ${compact(v.listings)} do, so treat this as a signal, not a measurement.`;
+
+            if (v.cycleCorrelation) {
+                caveat.innerHTML = `Within <strong>${v.cycleCorrelation.cohort}</strong>, the correlation between `
+                    + `stated cycles and asking price is <strong>r = ${v.cycleCorrelation.r}</strong> `
+                    + `(n = ${v.cycleCorrelation.n}). Negative means more cycles → lower asking price.`;
+            } else {
+                caveat.textContent = `Not enough ${v.label} listings with cycle counts in any single storage cohort to measure a correlation.`;
+            }
+
+            if (pts.length < 3) {
+                // Nothing to plot: say so in one line instead of leaving a
+                // 320px-tall empty panel next to the table.
+                d3svg.innerHTML = '<div class="callout warn small">'
+                    + `No ${v.label} listing states a cycle count, so there is nothing to plot. `
+                    + 'The pooled all-iPhone table on the right is the only sample with enough data.</div>';
+                return;
+            }
+
+            const margin = { top: 12, right: 18, bottom: 46, left: 62 };
+            const width = 700, height = 320;
+            const innerW = width - margin.left - margin.right;
+            const innerH = height - margin.top - margin.bottom;
+
+            const svg = d3.select('#cycle-scatter').append('svg')
+                .attr('viewBox', `0 0 ${width} ${height}`)
+                .attr('width', '100%').attr('height', height);
+            const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const x = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.x) || 1]).nice().range([0, innerW]);
+            const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.y) * 1.1]).nice().range([innerH, 0]);
+
+            g.append('g').attr('class', 'grid')
+                .call(d3.axisLeft(y).ticks(5).tickSize(-innerW).tickFormat(''))
+                .call((s2) => s2.select('.domain').remove());
+
+            g.append('g').attr('transform', `translate(0,${innerH})`)
+                .call(d3.axisBottom(x).ticks(8).tickSize(0))
+                .call((s2) => s2.select('.domain').attr('stroke', '#e3e7ec'))
+                .selectAll('text').attr('class', 'axis-label');
+
+            g.append('g')
+                .call(d3.axisLeft(y).ticks(5).tickFormat((d) => d >= 1000 ? (d / 1000) + 'k' : d))
+                .call((s2) => s2.select('.domain').remove())
+                .selectAll('text').attr('class', 'axis-label');
+
+            g.append('text').attr('x', innerW / 2).attr('y', innerH + 38)
+                .attr('text-anchor', 'middle').attr('class', 'axis-label').text('Cycles stated in title');
+            g.append('text').attr('transform', 'rotate(-90)').attr('x', -innerH / 2).attr('y', -46)
+                .attr('text-anchor', 'middle').attr('class', 'axis-label').text('Asking price (AED)');
+
+            g.selectAll('circle').data(pts).enter().append('circle')
+                .attr('cx', (p) => x(p.x)).attr('cy', (p) => y(p.y))
+                .attr('r', 5)
+                .attr('fill', (p) => p.condition === 'Brand new' ? 'var(--new)' : 'var(--used)')
+                .attr('opacity', 0.8).attr('stroke', '#fff').attr('stroke-width', 0.8)
+                .on('mousemove', (event, p) => showTip(event,
+                    `<strong>${v.label}</strong> ${p.storage || ''}<br>` +
+                    `${p.x} cycles · ${aed(p.y)}<br><span class="muted">${(p.title || '').slice(0, 80)}</span>`))
+                .on('mouseleave', hideTip);
+        }
+
+        function renderCycleBands(v) {
+            const host = document.getElementById('cycle-bands');
+            document.getElementById('cycle-bands-title').textContent = `${v.label}: median by cycle count`;
+
+            const bands = (v.cycleBands || []).filter((b) => b.n > 0);
+            if (!bands.length) {
+                host.innerHTML = '<div class="muted small py-3">No listing for this variant states a cycle count.</div>';
+            } else {
+                const max = d3.max(bands, (b) => b.median || 0) || 1;
+                host.innerHTML = bands.map((b) => `
+                    <div class="d-flex align-items-center mb-2">
+                        <div style="width:140px" class="small">${b.label.replace(' (sealed / unused)', '').replace(' (near new)', '')}</div>
+                        <div style="flex:1">
+                            <div style="height:16px;background:#eef1f4;border-radius:4px;overflow:hidden">
+                                <div style="height:100%;width:${((b.median || 0) / max * 100).toFixed(1)}%;background:var(--new);opacity:.85"></div>
+                            </div>
+                        </div>
+                        <div style="width:100px" class="text-end small"><strong>${aed(b.median)}</strong></div>
+                        <div style="width:40px" class="text-end small muted">${b.n}</div>
+                    </div>`).join('');
+            }
+
+            // Pooled all-iPhone view is always worth showing: it is the only
+            // sample with enough rows for the cycle question.
+            const pooled = INSIGHT.pooledCycle;
+            const host2 = document.getElementById('pooled-cycle');
+            if (pooled && pooled.cycleTotal) {
+                host2.innerHTML = `<div class="small muted mb-1">Pooled across all iPhones
+                    (n=${pooled.cycleTotal} of ${compact(pooled.iphoneTotal)}, ${pooled.coveragePct}% state a count):</div>`
+                    + pooled.bands.filter((b) => b.n > 0).map((b) => `
+                    <div class="d-flex justify-content-between small border-bottom py-1">
+                        <span>${b.label.replace(' (sealed / unused)', '').replace(' (near new)', '')}</span>
+                        <span><strong>${aed(b.median)}</strong> <span class="muted">n=${b.n}</span></span>
+                    </div>`).join('');
+            }
+        }
+
+        // ---------------- battery ----------------
+        function renderBattery(v) {
+            document.getElementById('battery-title').textContent = `${v.label}: battery health`;
+            const buckets = (v.batteryBuckets || []).filter((b) => b.n > 0);
+            const pcts = (v.batteryPctBands || []).filter((b) => b.n > 0);
+
+            let html = '<div class="row g-3">';
+            html += '<div class="col-md-5"><div class="small muted mb-2">Dubizzle\'s recorded bucket (used phones)</div>';
+            if (!buckets.length) html += '<div class="muted small">No data for this variant.</div>';
+            for (const b of buckets) {
+                html += `<div class="d-flex justify-content-between align-items-baseline border-bottom py-2">
+                    <span>${b.key}</span>
+                    <span><strong>${aed(b.median)}</strong> <span class="muted small">n=${b.n}</span></span>
+                </div>`;
+            }
+            html += '</div>';
+
+            html += '<div class="col-md-7"><div class="small muted mb-2">Percentage stated by the seller in the title</div>';
+            if (!pcts.length) html += '<div class="muted small">Not enough listings state a battery percentage.</div>';
+            else {
+                for (const b of pcts) {
+                    html += `<div class="d-flex justify-content-between align-items-baseline border-bottom py-2">
+                        <span>${b.label}${lowBadge(b.n)}</span>
+                        <span><strong>${aed(b.median)}</strong> <span class="muted small">n=${b.n}</span></span>
+                    </div>`;
+                }
+            }
+            html += '</div></div>';
+            document.getElementById('battery-chart').innerHTML = html;
+        }
+
+        // ---------------- explorer ----------------
+        let phoneData = [];
+        let filtered = [];
+
+        function populateFilters() {
+            const uniq = (fn) => [...new Set(phoneData.map(fn).filter((v) => v !== null && v !== undefined && v !== ''))]
+                .sort((a, b) => String(a).localeCompare(String(b)));
+
+            const add = (id, values, labelFn) => {
+                const sel = document.getElementById(id);
+                for (const v of values) {
+                    const o = document.createElement('option');
+                    o.value = v;
+                    o.textContent = labelFn ? labelFn(v) : v;
+                    sel.appendChild(o);
+                }
+            };
+
+            add('f-brand', uniq((p) => p.brand));
+            add('f-model', uniq((p) => p.model));
+            add('f-storage', uniq((p) => p.storageCapacity));
+            add('f-condition', uniq((p) => p.condition));
+            add('f-emirate', uniq((p) => p.emirate));
+        }
+
+        function conditionBucketOf(p) {
+            const c = (p.condition || '').toLowerCase();
+            const a = (p.age || '').toLowerCase();
+            if (c === 'scrap') return 'scrap';
+            if (c === 'refurbished') return 'refurbished';
+            if (c === 'new') return a === 'brand new' ? 'brand_new' : 'new_other';
+            if (c === 'pre owned' || c === 'used') return 'used';
+            return 'unknown';
+        }
+
+        function applyFilters() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            const brand = document.getElementById('f-brand').value;
+            const model = document.getElementById('f-model').value;
+            const storage = document.getElementById('f-storage').value;
+            const condition = document.getElementById('f-condition').value;
+            const emirate = document.getElementById('f-emirate').value;
+            const flags = document.getElementById('f-flags').value;
+
+            filtered = phoneData.filter((p) => {
+                if (q && !(`${p.title || ''} ${p.model || ''}`.toLowerCase().includes(q))) return false;
+                if (brand && p.brand !== brand) return false;
+                if (model && p.model !== model) return false;
+                if (storage && p.storageCapacity !== storage) return false;
+                if (condition && p.condition !== condition) return false;
+                if (emirate && p.emirate !== emirate) return false;
+                if (flags === 'clean' && p.exclusionReason) return false;
+                if (flags === 'excluded' && !p.exclusionReason) return false;
+                return true;
+            });
+
+            renderListings();
+        }
+
+        function renderListings() {
+            const MAX = 300;
+            const shown = filtered.slice(0, MAX);
+            document.getElementById('result-count').textContent =
+                `${filtered.length.toLocaleString('en-US')} listings` + (filtered.length > MAX ? ` (showing first ${MAX})` : '');
+
+            const rows = shown.map((p) => {
+                const flag = p.exclusionReason
+                    ? `<span class="pill pill-low" title="Excluded from price statistics">${p.exclusionReason.replace('_', ' ')}</span>`
+                    : '';
+                const cycles = p.cycleCount !== null && p.cycleCount !== undefined
+                    ? `${p.cycleCount} cyc` : '<span class="muted">—</span>';
+                const batt = p.titleBatteryPct !== null && p.titleBatteryPct !== undefined
+                    ? `${p.titleBatteryPct}%`
+                    : (p.batteryHealth ? `<span class="muted small">${p.batteryHealth}</span>` : '<span class="muted">—</span>');
+                const link = p.detailPageUrl
+                    ? `<a href="${p.detailPageUrl}" target="_blank" rel="noopener">${escapeHtml((p.title || '(no title)').slice(0, 64))}</a>`
+                    : escapeHtml((p.title || '').slice(0, 64));
+                return `<tr>
+                    <td>${link} ${flag}</td>
+                    <td>${p.model || '<span class="muted">—</span>'}</td>
+                    <td>${p.storageCapacity || '<span class="muted">—</span>'}</td>
+                    <td>${pill(conditionBucketOf(p))}</td>
+                    <td class="num">${aed(p.price)}</td>
+                    <td class="num">${cycles}</td>
+                    <td class="num">${batt}</td>
+                    <td>${p.emirate || ''}</td>
+                    <td class="muted small">${p.sellerType || ''}</td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('listings-table').innerHTML = `
+                <thead><tr>
+                    <th>Listing</th><th>Model</th><th>Storage</th><th>Condition</th>
+                    <th class="num">Price</th><th class="num">Cycles</th><th class="num">Battery</th>
+                    <th>Emirate</th><th>Seller</th>
+                </tr></thead><tbody>${rows || '<tr><td colspan="9" class="muted">No listings match these filters.</td></tr>'}</tbody>`;
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, (c) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function setupEventListeners() {
+            // Collapse the scope bar once the page is scrolled, so it stays
+            // reachable without covering the content it filters.
+            let lastScrolled = false;
+            window.addEventListener('scroll', () => {
+                const scrolled = window.scrollY > 220;
+                if (scrolled !== lastScrolled) {
+                    lastScrolled = scrolled;
+                    document.body.classList.toggle('scrolled', scrolled);
+                    document.documentElement.classList.toggle('scrolled', scrolled);
+                }
+            }, { passive: true });
+
+            document.getElementById('search').addEventListener('input', debounce(applyFilters, 200));
+            for (const id of ['f-brand', 'f-model', 'f-storage', 'f-condition', 'f-emirate', 'f-flags']) {
+                document.getElementById(id).addEventListener('change', applyFilters);
+            }
+        }
+
+        function debounce(fn, ms) {
+            let t;
+            return (...args) => {
+                clearTimeout(t);
+                t = setTimeout(() => fn(...args), ms);
+            };
+        }
+
+        // ---------------- method ----------------
+        function renderMethod(scope) {
+            const c = INSIGHT.category;
+            const q = scope.quality;
+            const pooled = INSIGHT.pooledCycle;
+            document.getElementById('method').innerHTML = `
+                <p class="mb-2"><strong>Source.</strong> Dubizzle's own Algolia search index
+                (<code>classified.com</code>), queried directly with the public search key the site ships to every
+                browser. The listing pages themselves sit behind an Imperva captcha; the index does not.
+                Scraped ${new Date(INSIGHT.generatedAt).toUTCString()}.</p>
+
+                <p class="mb-2"><strong>Every variant is analysed on its own.</strong> An iPhone 17, 17 Air,
+                17 Pro and 17 Pro Max are different products at very different prices. All figures on this page
+                come only from listings of the model selected at the top — nothing is averaged across variants,
+                because such a number would match no phone you can actually buy.</p>
+
+                <p class="mb-2"><strong>Coverage.</strong> ${compact(c.total)} listings in the
+                phone / PDA category (${compact(c.deviceGroups['mobile-phones'] || 0)} phones,
+                ${compact(c.deviceGroups['pdas'] || 0)} tablets, ${compact(c.deviceGroups.accessories || 0)} accessories).
+                ${compact(scope.listings)} usable listings for this selection.</p>
+
+                <p class="mb-2"><strong>Why medians, not averages.</strong> Asking prices include obvious outliers.
+                A mean would be pulled by a single absurd listing. Medians and interquartile ranges describe
+                what the middle of the market actually looks like.</p>
+
+                <p class="mb-2"><strong>What gets excluded.</strong> Listings whose titles identify them as
+                counterfeits ("master copy", "lookalike", "clone"), empty boxes, or phones sold for parts are
+                flagged at scrape time and left out of every price calculation — but still listed in the browser
+                below. ${q.excluded} excluded for this selection
+                (${Object.entries(q.excludedBreakdown || {}).map(([k, v]) => `${v} ${k.replace('_', ' ')}`).join(', ') || 'none'}).
+                Remaining outliers are removed per cohort with a median ± 3 MAD fence, which adapts to each
+                cohort's own price spread instead of using one global cutoff.</p>
+
+                <p class="mb-2"><strong>Brand new vs new / open box.</strong> Dubizzle lets a seller tick
+                "New" while also recording an age of "1 Year". Those are separated: <em>brand new</em> means
+                condition New <em>and</em> age Brand New; anything else that claims new is <em>new / open box</em>.</p>
+
+                <p class="mb-2"><strong>The cycle-count caveat.</strong> Cycle count is not a Dubizzle field.
+                It is parsed from seller-written titles, so only ~${pooled.coveragePct}% of all iPhones state one,
+                and the sellers who bother are the careful ones. Per variant the samples are tiny
+                (${q.cycleCountKnown} here), so the pooled all-iPhone table is shown alongside as the only
+                sample large enough to say anything — it just is not model-specific.</p>
+
+                <p class="mb-0"><strong>Asking ≠ sold.</strong> Nothing here tells you what a phone actually
+                changed hands for. Treat the medians as an anchor for negotiation.</p>`;
+        }
+
+        async function loadPhoneData() {
+            const holder = document.getElementById('phone-data');
+            if (!holder) throw new Error('phone data block not found');
+            const encoded = holder.textContent.replace(/\s+/g, '');
+            if (!encoded) throw new Error('phone data block is empty - run: node update-index-html-with-new-phones.js');
+            if (typeof DecompressionStream === 'undefined') {
+                throw new Error('This browser lacks DecompressionStream (needs Chrome/Edge 80+, Firefox 113+, Safari 16.4+).');
+            }
+            const binary = atob(encoded);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+            const text = await new Response(stream).text();
+            return JSON.parse(text).Phone || [];
+        }
+
+        async function loadInsightData() {
+            const holder = document.getElementById('insight-data');
+            if (!holder) throw new Error('insight data block not found');
+            const encoded = holder.textContent.replace(/\s+/g, '');
+            const binary = atob(encoded);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+            return JSON.parse(await new Response(stream).text());
+        }
+
+        // Wait for parsing to finish before touching the data blocks.
+        //
+        // The data blocks are emitted at the end of the document, after this
+        // inline script. Booting immediately would make getElementById() return
+        // null and the page would sit on "data block not found" even though the
+        // payload is present.
+        //
+        // (Do not name the closing body tag literally anywhere in this file. The
+        // build's insertion logic and the position tests both scan for it, and a
+        // mention inside a comment is indistinguishable from the real tag.)
+        function boot() {
+        (async () => {
+            try {
+                document.getElementById('loader-text').textContent = 'Loading listings...';
+                const [phones, insight] = await Promise.all([loadPhoneData(), loadInsightData()]);
+                phoneData = phones;
+
+                document.getElementById('loader-text').textContent = 'Rendering...';
+
+                INSIGHT = insight;
+                CURRENT_SCOPE = insight.defaultScope || Object.keys(insight.scopes)[0];
+
+                renderScopeBar();
+                renderAll();
+                populateFilters();
+                setupEventListeners();
+                applyFilters();
+
+                document.getElementById('loader').style.display = 'none';
+                console.log('Dashboard initialization complete');
+            } catch (err) {
+                document.getElementById('loader-text').innerHTML =
+                    '<span style="color:#b42318">Failed to load data: ' + escapeHtml(err.message) + '</span>';
+                console.error(err);
+            }
+        })();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', boot);
+        } else {
+            boot();
+        }
+    </script>
+    <!-- Data blocks are inserted here by update-index-html-with-new-phones.js -->
+</body>
+
+</html>

@@ -1,0 +1,38 @@
+{
+  "name": "dubbizle-phone-scraper",
+  "version": "1.0.0",
+  "description": "Dubizzle mobile-phone / PDA scraper + iPhone price analysis",
+  "main": "update-index-html-with-new-phones.js",
+  "scripts": {
+    "scrape": "[ -f .engines/env.sh ] && . ./.engines/env.sh; prisma generate && prisma migrate deploy && node Scraper/scraper.js && node Scraper/save-to-db.js && node Scraper/backfill-derived.js --apply && node Scraper/reclaim-db-space.js && node export-phones-from-db.js && node analyse-iphone-prices.js && node update-index-html-with-new-phones.js",
+    "scrape:count": "node Scraper/scraper.js --dry-run",
+    "scrape:test": "node Scraper/test.js",
+    "test:scrape": "node Scraper/test.js --offline",
+    "db:setup": "[ -f .engines/env.sh ] && . ./.engines/env.sh; prisma generate && prisma migrate deploy",
+    "db:save": "node Scraper/save-to-db.js && node Scraper/backfill-derived.js --apply && node Scraper/reclaim-db-space.js",
+    "db:reclaim": "node Scraper/reclaim-db-space.js",
+    "db:restore": "node Scraper/restore-processed.js",
+    "db:restore:apply": "node Scraper/restore-processed.js --apply",
+    "db:seed": "node Scraper/restore-processed.js --apply && node Scraper/save-to-db.js && node Scraper/backfill-derived.js --apply && node Scraper/reclaim-db-space.js",
+    "studio": "[ -f .engines/env.sh ] && . ./.engines/env.sh; prisma studio",
+    "export": "node export-phones-from-db.js",
+    "analyse": "node analyse-iphone-prices.js",
+    "sync:index": "node update-index-html-with-new-phones.js",
+    "build:page": "node export-phones-from-db.js && node analyse-iphone-prices.js && node update-index-html-with-new-phones.js",
+    "postinstall": "node scripts/setup-engines.js",
+    "db:backfill": "node Scraper/backfill-derived.js",
+    "db:backfill:apply": "node Scraper/backfill-derived.js --apply",
+    "test:db": "node Scraper/test-save-to-db.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "5.15.0",
+    "dotenv": "^16.0.0"
+  },
+  "devDependencies": {
+    "prisma": "5.15.0"
+  },
+  "type": "commonjs"
+}
